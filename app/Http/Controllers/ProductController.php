@@ -50,10 +50,18 @@ class ProductController extends Controller
         if ($r->hasFile('images')) {
             foreach ($r->file('images') as $i => $file) {
                 $name = 'products/' . uniqid() . '.jpg';
-                $full = storage_path('app/public/' . $name);
-                if (!is_dir(dirname($full))) mkdir(dirname($full), 0755, true);
-                $this->compress($file->getRealPath(), $full);
-                ProductImage::create(['product_id' => $p->id, 'path' => $name, 'is_primary' => $i === 0]);
+                $tmp = tempnam(sys_get_temp_dir(), 'img');
+                $this->compress($file->getRealPath(), $tmp);
+                $data = file_get_contents($tmp);
+                $bucket = env('SUPABASE_BUCKET', 'products');
+                $url = env('SUPABASE_URL') . '/storage/v1/object/' . $bucket . '/' . $name;
+                \Illuminate\Support\Facades\Http::withHeaders([
+                    'Authorization' => 'Bearer ' . env('SUPABASE_SERVICE_KEY'),
+                    'Content-Type' => 'image/jpeg',
+                ])->withBody($data, 'image/jpeg')->post($url);
+                $public = env('SUPABASE_URL') . '/storage/v1/object/public/' . $bucket . '/' . $name;
+                ProductImage::create(['product_id' => $p->id, 'path' => $public, 'is_primary' => $i === 0]);
+                @unlink($tmp);
             }
         }
         $sizes = $r->input('sizes', []);
@@ -74,4 +82,3 @@ class ProductController extends Controller
     }
     public function destroy(Product $product) { $product->delete(); return response()->noContent(); }
 }
-
