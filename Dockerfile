@@ -99,4 +99,5 @@ EXPOSE 10000
 # ==========================================
 # 11. Start Laravel application
 # ==========================================
+RUN echo 'upload_max_filesize=20M' > /usr/local/etc/php/conf.d/uploads.ini && echo 'post_max_size=25M' >> /usr/local/etc/php/conf.d/uploads.ini && echo 'max_file_uploads=20' >> /usr/local/etc/php/conf.d/uploads.ini
 CMD ["sh", "-c", "sed -i \"s/Listen 80/Listen ${PORT:-10000}/\" /etc/apache2/ports.conf && sed -i \"s/<VirtualHost \\*:80>/<VirtualHost *:${PORT:-10000}>/\" /etc/apache2/sites-available/000-default.conf && apache2-foreground"]

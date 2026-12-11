@@ -35,6 +35,11 @@ class ProductController extends Controller
 
     public function store(Request $r)
     {
+        if (isset($_FILES['images'])) {
+            foreach ($_FILES['images']['error'] as $err) {
+                \Illuminate\Support\Facades\Log::info('Upload error code: ' . $err);
+            }
+        }
         $r->validate([
             'name' => 'required|string',
             'price' => 'required|numeric',
