@@ -68,6 +68,10 @@ class ProductController extends Controller
         return response()->json($p->load(['images','variants']), 201);
     }
 
+    public function update(Request $r, Product $product) {
+        $product->update($r->only(['name','description','price']));
+        return $product->load(['images','variants']);
+    }
     public function destroy(Product $product) { $product->delete(); return response()->noContent(); }
 }
 
