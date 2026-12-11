@@ -35,13 +35,20 @@ COPY . .
 # Install production dependencies
 RUN composer install --no-dev --optimize-autoloader --no-interaction
 
-# Configure Apache document root
-ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+# Configure Apache VirtualHost for Laravel
+RUN cat > /etc/apache2/sites-available/000-default.conf <<'EOF'
+<VirtualHost *:80>
+    DocumentRoot /var/www/html/public
 
-RUN sed -ri "s!/var/www/html!${APACHE_DOCUMENT_ROOT}!g" \
-    /etc/apache2/sites-available/000-default.conf \
-    && sed -ri "s!/var/www/!${APACHE_DOCUMENT_ROOT}/!g" \
-    /etc/apache2/apache2.conf
+    <Directory /var/www/html/public>
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    ErrorLog ${APACHE_LOG_DIR}/error.log
+    CustomLog ${APACHE_LOG_DIR}/access.log combined
+</VirtualHost>
+EOF
 
 # Laravel permissions
 RUN chown -R www-data:www-data storage bootstrap/cache \
@@ -50,4 +57,5 @@ RUN chown -R www-data:www-data storage bootstrap/cache \
 # Render port
 EXPOSE 10000
 
+# Start Apache using Render's PORT
 CMD ["sh", "-c", "sed -i \"s/Listen 80/Listen ${PORT:-10000}/\" /etc/apache2/ports.conf && sed -i \"s/<VirtualHost \\*:80>/<VirtualHost *:${PORT:-10000}>/\" /etc/apache2/sites-available/000-default.conf && apache2-foreground"]
